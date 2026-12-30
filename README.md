@@ -79,3 +79,31 @@ Les poids (adaptateur et modèle fusionné) ne sont pas versionnés à cause de 
 Piste d'amélioration : ajouter des exemples d'entraînement, surtout pour
 `priorite` et `bloquant`, et utiliser un jeu de test distinct de la validation.
 
+
+## Vérifier les résultats sans GPU
+
+Depuis la racine du dépôt, avec Python 3.10 ou supérieur, lancez les commandes suivantes.
+
+```bash
+python -m unittest -v
+python verifier_donnees.py
+python audit.py
+```
+
+Ces contrôles relisent les données et les prédictions enregistrées. Ils ne relancent aucun entraînement.
+
+| Mesure sur les réponses brutes | Base | LoRA | Fusion |
+|---|---:|---:|---:|
+| Objet JSON conforme au schéma fourni | 1/7 | 7/7 | 7/7 |
+| Format conforme et trois valeurs correctes | 0/7 | 5/7 | 5/7 |
+
+Le contrôle strict rejette les balises Markdown, les champs en trop et les clés répétées. Cela explique la différence avec le tableau initial. Les sept réponses brutes restent identiques après fusion.
+
+### Analyse des deux erreurs après adaptation
+
+| Tâche | Priorité attendue → prédite | Bloquant attendu → prédit |
+|---|---|---|
+| Plantage au démarrage sous Android 14 | haute → basse | vrai → faux |
+| Remboursement pour une commande endommagée | haute → moyenne | faux → vrai |
+
+Le modèle sous-estime la priorité dans les deux cas. Il manque un blocage et en signale un à tort. Ajouter des exemples de demandes urgentes avec et sans blocage aiderait à tester si le modèle distingue mieux ces deux critères sur un nouveau jeu de test.
